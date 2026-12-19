@@ -2,15 +2,19 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage{amsmath,amssymb}
+\usepackage{helvet}
+\usepackage[eulergreek]{sansmath}
+\renewcommand{\familydefault}{\sfdefault}
+\sansmath
 \begin{document}
 \begin{tikzpicture}[font=\small,>=Stealth,
   hd/.style={draw,minimum width=32mm,minimum height=8mm,align=center},
-  op/.style={draw,fill=white,align=left,font=\footnotesize,inner sep=3pt},
-  msg/.style={font=\footnotesize,above}]
+  op/.style={draw,fill=white,align=left,font=\small,inner sep=3pt},
+  msg/.style={font=\small,above}]
 \def\xa{0} \def\xb{6.6} \def\xc{12.6}
-\node[hd] at (\xa,0) {Requester\\[-1pt]{\footnotesize holds $(\mathit{pk},\mathit{sk})$}};
-\node[hd] at (\xb,0) {Key-release service\\[-1pt]{\footnotesize holds $\mathrm{KEK}$, $\kappa$}};
-\node[hd] at (\xc,0) {Chain / off-chain store\\[-1pt]{\footnotesize public state}};
+\node[hd] at (\xa,0) {Requester\\[-1pt]{\small holds $(\mathit{pk},\mathit{sk})$}};
+\node[hd] at (\xb,0) {Key-release service\\[-1pt]{\small holds $\mathrm{KEK}$, $\kappa$}};
+\node[hd] at (\xc,0) {Chain / off-chain store\\[-1pt]{\small public state}};
 \foreach \x in {\xa,\xb,\xc} \draw[densely dotted] (\x,-0.4) -- (\x,-10.3);
 \node[op] at (\xa,-1.15) {$\mathit{ts}\gets\mathit{now}$;\ \ $\mathit{nonce}\xleftarrow{\$}\{0,1\}^{96}$;\ \ $\mathit{cb}\gets$ TLS exporter\\[1pt]
 $\sigma\gets\mathrm{Sign}_{\mathit{sk}}(\text{release}\,\|\,i\,\|\,\mathit{ts}\,\|\,\mathit{nonce}\,\|\,\mathit{cb})$};

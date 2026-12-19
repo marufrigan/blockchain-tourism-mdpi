@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 plt.rcParams.update({
-    "font.family": "Liberation Sans", "font.size": 7, "axes.linewidth": 0.6, "xtick.major.width": 0.6,
+    "font.family": "Liberation Sans", "font.size": 8.5, "axes.linewidth": 0.6, "xtick.major.width": 0.6,
     "ytick.major.width": 0.6, "xtick.direction": "in", "ytick.direction": "in", "legend.frameon": False, "hatch.linewidth": 0.5,
     # embed TrueType (Type 42) fonts instead of Type 3, as publishers' PDF checks require
     "pdf.fonttype": 42, "ps.fonttype": 42, "mathtext.fontset": "custom", "mathtext.rm": "Liberation Sans",
@@ -43,7 +43,7 @@ full = [bs[str(s)]["fullGas"] / 1000 for s in sizes]
 hyb = [bs[str(s)]["hybridGas"] / 1000 for s in sizes]
 fsl = [bs[str(s)]["fullNewSlots"] * 32 for s in sizes]
 hsl = [bs[str(s)]["hybridNewSlots"] * 32 for s in sizes]
-fig, axs = plt.subplots(1, 2, figsize=(16.0 / 2.54, 5.6 / 2.54))
+fig, axs = plt.subplots(1, 2, figsize=(16.0 / 2.54, 7.4 / 2.54))
 x = np.arange(len(sizes))
 w = 0.38
 ax = axs[0]
@@ -70,8 +70,8 @@ ax.set_xticks(sizes, [str(s) for s in sizes])
 ax.set_xlabel("Encrypted payload size $L$ (bytes)")
 ax.set_ylabel("Gas per record (×10$^3$)")
 ax.set_ylim(0, max(fm) * 1.12)
-ax.legend(loc="upper left", fontsize=5.4)
-ax.set_title("(a) Gas per record creation", fontsize=7)
+ax.legend(loc="upper left", fontsize=8)
+ax.set_title("(a) Gas per record creation", fontsize=8)
 ax = axs[1]
 ax.plot(sizes, fsl, "s-", color="black", mfc="white", ms=3.5, lw=0.8, label="Fully on-chain baseline")
 ax.plot(sizes, hsl, "o-", color="black", ms=3.5, lw=0.8, label="PCTF hybrid")
@@ -80,8 +80,8 @@ ax.set_xscale("log", base=2)
 ax.set_xticks(sizes, [str(s) for s in sizes])
 ax.set_xlabel("Encrypted payload size (bytes)")
 ax.set_ylabel("New contract storage (bytes)")
-ax.legend(loc="upper left", fontsize=6)
-ax.set_title("(b) New on-chain state per record", fontsize=7)
+ax.legend(loc="upper left", fontsize=8)
+ax.set_title("(b) New on-chain state per record", fontsize=8)
 for a in axs:
     a.spines["top"].set_visible(False)
     a.spines["right"].set_visible(False)
@@ -92,32 +92,32 @@ save(fig, "fig3_hybrid_vs_onchain")
 def cdf(ax, v, style, label):
     v = np.sort(v)
     ax.plot(v, np.arange(1, len(v) + 1) / len(v), style, color="black", lw=0.9, label=label)
-fig, axs = plt.subplots(1, 2, figsize=(16.0 / 2.54, 5.2 / 2.54))
+fig, axs = plt.subplots(1, 2, figsize=(16.0 / 2.54, 7.0 / 2.54))
 ax = axs[0]
 g = [float(r["latencyMs"]) / 1000 for r in rows("e4_throughput_2s.csv")]
 b_ = [float(r["latencyMs"]) / 1000 for r in rows("e15_throughput.csv")]
-cdf(ax, g, "--", f"Ganache, 1 node (median {np.median(g):.1f} s)")
-cdf(ax, b_, "-", f"Besu QBFT, 4 validators (median {np.median(b_):.1f} s)")
+cdf(ax, g, "--", f"Ganache, 1 node\n(median {np.median(g):.1f} s)")
+cdf(ax, b_, "-", f"Besu QBFT, 4 validators\n(median {np.median(b_):.1f} s)")
 ax.set_xlabel("Submission-to-inclusion latency (s)")
 ax.set_ylabel("Cumulative fraction of records")
 ax.set_ylim(0, 1.02)
 ax.set_xlim(left=0)
-ax.legend(loc="lower right", fontsize=5.8)
-ax.set_title("(a) Inclusion latency, 1,500 records, 2 s block period", fontsize=7)
+ax.legend(loc="lower right", bbox_to_anchor=(1.0, 0.02), fontsize=8)
+ax.set_title("(a) Inclusion latency, 1,500 records, 2 s block period", fontsize=8)
 ax = axs[1]
 rv = rows("e19_revocation_delay.csv")
 for kind, style in [("role revocation", "-"), ("consent withdrawal", "--"), ("policy change", ":")]:
     v = [float(r["enforcementMs"]) / 1000 for r in rv if r["kind"] == kind and r["enforcementMs"]]
     if v:
-        cdf(ax, v, style, f"{kind} (n={len(v)}, median {np.median(v):.2f} s)")
+        cdf(ax, v, style, f"{kind}\n(n={len(v)}, median {np.median(v):.2f} s)")
 ax.set_xlabel("Change submitted to first denied release (s)")
 ax.set_ylabel("Cumulative fraction of trials")
 ax.set_ylim(0, 1.02)
-ax.set_xlim(1.6, 2.1)
+ax.set_xlim(1.45, 2.1)
 ax.axvline(2.0, color="black", lw=0.5, ls=(0, (1, 2)))
-ax.text(2.0, 0.03, " block period", fontsize=5.6, ha="left")
-ax.legend(loc="upper left", fontsize=5.8)
-ax.set_title("(b) Revocation-to-enforcement delay, Besu QBFT", fontsize=7)
+ax.text(2.0, 0.03, " block period", fontsize=8, ha="left")
+ax.legend(loc="upper left", fontsize=8)
+ax.set_title("(b) Revocation-to-enforcement delay, Besu QBFT", fontsize=8)
 for a_ in axs:
     a_.spines["top"].set_visible(False)
     a_.spines["right"].set_visible(False)
@@ -135,12 +135,12 @@ ops = [
     ("denied write (reverted)", S["E6"]["revertedTxGas"]["mean"], S["E6"]["revertedTxGas"]["sd"], "r"),
     ("createVenueRecordFull (baseline)", S["E3"]["workload"]["fullGas"], 0, "b"),
 ]
-fig, ax = plt.subplots(figsize=(16.0 / 2.54, 5.0 / 2.54))
+fig, ax = plt.subplots(figsize=(16.0 / 2.54, 6.4 / 2.54))
 y = np.arange(len(ops))[::-1]
 for yi, (name, m, sd, kind) in zip(y, ops):
     ax.barh(yi, m / 1000, 0.6, color={"w": "black", "r": "white", "b": "white"}[kind], edgecolor="black", hatch={"w": None, "r": "....", "b": "////"}[kind], lw=0.6, xerr=sd / 1000 if sd else None, error_kw=dict(lw=0.6, capsize=1.5, ecolor="black"))
-    ax.text(m / 1000 + (sd / 1000 if sd else 0) + 8, yi, f"{m:,.0f}", va="center", fontsize=5.6)
-ax.set_yticks(y, [o[0] for o in ops], fontsize=6)
+    ax.text(m / 1000 + (sd / 1000 if sd else 0) + 8, yi, f"{m:,.0f}", va="center", fontsize=8)
+ax.set_yticks(y, [o[0] for o in ops], fontsize=8)
 ax.set_xlabel("Gas used (×10$^3$), mean ± SD")
 ax.set_xlim(0, S["E3"]["workload"]["fullGas"] / 1000 * 1.18)
 ax.spines["top"].set_visible(False)
