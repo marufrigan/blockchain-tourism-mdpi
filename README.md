@@ -1,6 +1,6 @@
-# PCTF: Privacy-preserving Contact Tracing Framework for Smart Tourism
+# Ledger-Attested Key Release with Per-Record Crypto-Shredding
 
-A hybrid blockchain framework for privacy-preserving contact tracing in smart tourism, combining role-based access control with encrypted off-chain storage. This repository contains the smart contracts, the service layer, the test suite and the scripts used to evaluate the framework.
+Code, models and results for a key-release protocol in which decryption is authorised by on-chain role, policy and consent state, encrypted payloads stay off-chain under per-record keys, and a record is erased by destroying its key. The protocol is instantiated as PCTF (Privacy-preserving Contact Tracing Framework) for contact tracing across hotels, health authorities and tourism authorities. This repository contains the smart contracts, the service layer, the threshold and governance variants, the Tamarin models, the test suite and the scripts used to evaluate the protocol.
 
 PCTF separates **integrity** from **confidentiality**:
 

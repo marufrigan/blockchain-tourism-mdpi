@@ -1,7 +1,7 @@
 {
-  "name": "pctf-tourism-prototype",
+  "name": "ledger-attested-key-release",
   "version": "1.0.0",
-  "description": "Privacy-preserving Contact Tracing Framework (PCTF) for smart tourism: research prototype and evaluation",
+  "description": "Ledger-attested key release with per-record crypto-shredding (PCTF): research prototype, models and evaluation",
   "main": "backend/src/server.js",
   "scripts": {
     "compile": "node scripts/compile.js",

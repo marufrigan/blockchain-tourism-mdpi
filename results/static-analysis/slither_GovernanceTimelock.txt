@@ -1,6 +1,6 @@
 Multiple frameworks detected: solc, Solc-json. Using solc (highest priority). Use --compile-force-framework to override.
 '/tmp/solc/solc-0.8.19 --version' running
-'/tmp/solc/solc-0.8.19 GovernanceTimelock.sol --combined-json abi,ast,bin,bin-runtime,srcmap,srcmap-runtime,userdoc,devdoc,hashes --optimize --optimize-runs 200 --allow-paths .,/home/claude/blockchain-tourism-mdpi/contracts' running
+'/tmp/solc/solc-0.8.19 GovernanceTimelock.sol --combined-json abi,ast,bin,bin-runtime,srcmap,srcmap-runtime,userdoc,devdoc,hashes --optimize --optimize-runs 200 --allow-paths .,/tmp/ledger-attested-key-release/contracts' running
 INFO:Detectors:
 Detector: timestamp
 GovernanceTimelock._approve(uint256) (GovernanceTimelock.sol#88-95) uses timestamp for comparisons
