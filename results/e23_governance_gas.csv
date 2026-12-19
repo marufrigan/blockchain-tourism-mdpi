@@ -1,0 +1,10 @@
+step,gas
+deploy GovernanceTimelock,1129785
+"propose (widening, includes first approval)",205173
+approve,56101
+execute setPolicy (widening),66843
+cancel (veto by a third signer),32766
+execute registerParticipant (widening),104395
+"propose (restrictive, includes first approval)",174144
+execute revokeParticipant (no delay),54321
+"execute setPolicy (withdrawing, no delay)",66868

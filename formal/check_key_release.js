@@ -66,7 +66,9 @@ async function runCase(c) {
   };
   const storage = { get: async () => enc.ciphertext };
   const audit = { append: () => {} };
-  const krs = new KeyReleaseService({ registry, crm, keystore, storage, audit, pepper: "p", nowFn: () => now });
+  const krs = new KeyReleaseService({ registry, crm, keystore, storage, audit, pepper: "p", nowFn: () => now, requireChannelBinding: true });
+  // every request is bound to its connection; here a fresh value stands for the TLS exporter
+  const channel = crypto.randomBytes(32).toString("hex");
 
   const signer = W[c.requester];
   let ts = now;
@@ -74,8 +76,8 @@ async function runCase(c) {
   if (c.auth === "stale") ts = now - 600;
   let sigWallet = signer;
   if (c.auth === "forged") sigWallet = wallet("attacker");
-  const signature = await sigWallet.signMessage(challengeMessage("release", "1", ts, nonce));
-  const req = { target: "1", ts, nonce, signature, claimedAddress: signer.address };
+  const signature = await sigWallet.signMessage(challengeMessage("release", "1", ts, nonce, channel));
+  const req = { target: "1", ts, nonce, signature, claimedAddress: signer.address, boundChannel: channel };
   if (c.auth === "replay") {
     // first use of the nonce is accepted or rejected on its merits; the measured request reuses it
     try { await krs.release(req); } catch (_) {}

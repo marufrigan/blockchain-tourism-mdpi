@@ -23,7 +23,7 @@ function getContext() {
   const keystore = new KeyStore({ dataDir: config.dataDir, kek: toKey(config.kekHex, "KEK_HEX") });
   const audit = new AuditLog({ dataDir: config.dataDir });
   const pepper = toKey(config.pepperHex, "PSEUDONYM_PEPPER_HEX");
-  const krs = new KeyReleaseService({ registry, crm, keystore, storage, audit, pepper, authWindowSec: config.authWindowSec, nonceLog: path.join(config.dataDir, "nonces.log") });
+  const krs = new KeyReleaseService({ registry, crm, keystore, storage, audit, pepper, authWindowSec: config.authWindowSec, nonceLog: path.join(config.dataDir, "nonces.log"), requireChannelBinding: Boolean(config.tlsCert) });
   ctx = { provider, registry, crm, storage, keystore, audit, pepper, krs };
   return ctx;
 }

@@ -1,0 +1,123 @@
+/*
+ * PCTF key-release protocol in the prototype's message format over TLS, with channel binding.
+ *
+ * TLS is modelled as an abstract secure channel identified by a session value sid, which
+ * stands for the TLS 1.3 exporter (label EXPORTER-Channel-Binding):
+ *  - Connect_honest: the requester reaches the genuine service; messages on the session are
+ *    private to the two ends (forward secrecy: later key theft does not open the session).
+ *  - Connect_impersonated: an adversary that holds the service's long-term TLS key can pose
+ *    as the service; the requester's session then ends at the adversary, who learns sid.
+ *  - Adversary_connect: the adversary opens its own sessions with the service.
+ * Request (as implemented): the wallet signs <'release', S, i, n, sid> and sends it on its
+ * session; the service verifies it with the sid of the session the request arrived on.
+ * pctf_key_release_tls_unbound.spthy is the same model without sid in the signature.
+ */
+theory PCTF_KeyRelease_TLS
+begin
+
+builtins: signing, symmetric-encryption, hashing
+
+rule Wallet:
+  [ Fr(~sk) ] --[ OnlyOnce(<'wallet', $A>) ]-> [ !Ltk($A, ~sk), !Pk($A, pk(~sk)), Out(pk(~sk)) ]
+
+rule Server:
+  [ Fr(~ks) ] --[ OnlyOnce(<'server', $S>) ]-> [ !SrvLtk($S, ~ks), !SrvPk($S, pk(~ks)), Out(pk(~ks)) ]
+
+rule Corrupt_wallet:
+  [ !Ltk(A, sk) ] --[ Corrupt(A) ]-> [ Out(sk) ]
+
+rule Compromise_server_tls_key:
+  [ !SrvLtk(S, ks) ] --[ CompromiseServer(S) ]-> [ Out(ks) ]
+
+rule Create_record:
+  let E = senc(~m, ~k) in
+  [ Fr(~i), Fr(~m), Fr(~k), !SrvPk(S, pkS) ]
+  --[ Secret(~i, ~m) ]->
+  [ !Rec(~i, E), Out(<~i, E, h(E)>), !KeyStore(S, ~i, ~k) ]
+
+rule Compromise_key_store:
+  [ !KeyStore(S, i, k) ] --[ CompromiseKey(S, i), UseKey(S, i) ]-> [ Out(k) ]
+
+rule Shred:
+  [ !KeyStore(S, i, k) ] --[ Shred(S, i) ]-> [ ]
+
+rule Grant:
+  [ !Rec(i, E), !Pk(A, pkA) ] --[ Granted(A, i), OnlyOnce(<'grant', A, i>) ]-> [ !Auth(A, i) ]
+
+rule Revoke:
+  [ !Auth(A, i) ] --[ Revoked(A, i) ]-> [ ]
+
+/* ---------------------------------------------------------------- TLS sessions */
+rule Connect_honest:
+  [ Fr(~sid), !SrvPk(S, pkS) ] --> [ ClientSess($A, S, ~sid, 'honest'), ServerSess(S, ~sid, 'honest') ]
+
+rule Connect_impersonated:
+  [ Fr(~sid), !SrvLtk(S, ks), In(ks) ] --[ Impersonated(S) ]-> [ ClientSess($A, S, ~sid, 'adv'), Out(~sid) ]
+
+rule Adversary_connect:
+  [ Fr(~sid), !SrvPk(S, pkS) ] --> [ ServerSess(S, ~sid, 'adv'), Out(~sid) ]
+
+/* ---------------------------------------------------------------- request */
+rule Request_honest:
+  [ ClientSess(A, S, sid, 'honest'), !Ltk(A, sk), !Rec(i, E), Fr(~n) ]
+  --[ Requested(A, S, i, ~n) ]->
+  [ ToServer(S, sid, <A, S, i, ~n, sign(<'release', S, i, ~n, sid>, sk)>) ]
+
+rule Request_to_impersonator:
+  [ ClientSess(A, S, sid, 'adv'), !Ltk(A, sk), !Rec(i, E), Fr(~n) ]
+  --[ Requested(A, S, i, ~n) ]->
+  [ Out(<A, S, i, ~n, sign(<'release', S, i, ~n, sid>, sk)>) ]
+
+/* ---------------------------------------------------------------- service */
+rule Serve_honest_session:
+  [ ToServer(S, sid, <A, S, i, n, sig>), ServerSess(S, sid, 'honest'), !Pk(A, pkA),
+    !Rec(i, senc(m, k)), !Auth(A, i), !KeyStore(S, i, k) ]
+  --[ Eq(verify(sig, <'release', S, i, n, sid>, pkA), true), Seen(S, n), Released(S, A, i, n),
+      UseAuth(A, i), UseKey(S, i) ]->
+  [ ToClient(A, sid, <'resp', i, n, m>) ]
+
+rule Serve_adversary_session:
+  [ In(<A, S, i, n, sig>), ServerSess(S, sid, 'adv'), !Pk(A, pkA),
+    !Rec(i, senc(m, k)), !Auth(A, i), !KeyStore(S, i, k) ]
+  --[ Eq(verify(sig, <'release', S, i, n, sid>, pkA), true), Seen(S, n), Released(S, A, i, n),
+      UseAuth(A, i), UseKey(S, i) ]->
+  [ Out(<'resp', i, n, m>) ]
+
+restriction Equality: "All x y #t. Eq(x, y) @ #t ==> x = y"
+restriction OnlyOnce: "All x #a #b. OnlyOnce(x) @ #a & OnlyOnce(x) @ #b ==> #a = #b"
+restriction UniqueNonce: "All S n #a #b. Seen(S, n) @ #a & Seen(S, n) @ #b ==> #a = #b"
+restriction NoUseAfterRevoke: "All A i #r #u. Revoked(A, i) @ #r & UseAuth(A, i) @ #u ==> #u < #r"
+restriction NoUseAfterShred: "All S i #s #u. Shred(S, i) @ #s & UseKey(S, i) @ #u ==> #u < #s"
+
+lemma executable:
+  exists-trace
+  "Ex S A i n #t. Released(S, A, i, n) @ #t
+     & not (Ex B #c. Corrupt(B) @ #c) & not (Ex T #c. CompromiseServer(T) @ #c)
+     & not (Ex T j #c. CompromiseKey(T, j) @ #c)"
+
+lemma request_authentication:
+  "All S A i n #t. Released(S, A, i, n) @ #t ==>
+     (Ex #r. Requested(A, S, i, n) @ #r & #r < #t) | (Ex #c. Corrupt(A) @ #c & #c < #t)"
+
+lemma no_replay:
+  "All S A i n #t1 #t2. Released(S, A, i, n) @ #t1 & Released(S, A, i, n) @ #t2 ==> #t1 = #t2"
+
+lemma release_only_while_authorised:
+  "All S A i n #t. Released(S, A, i, n) @ #t ==>
+     (Ex #g. Granted(A, i) @ #g & #g < #t) & not (Ex #r. Revoked(A, i) @ #r & #r < #t)"
+
+/* Secrecy even when the adversary holds the service's TLS key and impersonates it:
+   a request captured that way cannot be relayed to the genuine service. */
+lemma payload_secrecy:
+  "All i m #t. Secret(i, m) @ #t ==>
+       not (Ex #k. K(m) @ #k)
+     | (Ex S A n #g #c. Released(S, A, i, n) @ #g & Corrupt(A) @ #c)
+     | (Ex S #c. CompromiseKey(S, i) @ #c)"
+
+lemma erasure_secrecy:
+  "All S i m #t #s. Secret(i, m) @ #t & Shred(S, i) @ #s ==>
+       not (Ex #k. K(m) @ #k)
+     | (Ex A n #g #c. Released(S, A, i, n) @ #g & Corrupt(A) @ #c & #g < #s)
+     | (Ex #c. CompromiseKey(S, i) @ #c & #c < #s)"
+
+end

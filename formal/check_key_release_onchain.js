@@ -71,7 +71,7 @@ const REG = { touristOwner: ROLE.TOURIST, touristOther: ROLE.TOURIST, hotelCreat
   await provider.send("evm_increaseTime", [30]);
   await provider.send("evm_mine", []);
   let chainNow = (await provider.getBlock("latest")).timestamp;
-  const krs = new KeyReleaseService({ registry: reg.connect(provider), crm: crm.connect(provider), keystore, storage, audit, pepper: "p", nowFn: () => chainNow });
+  const krs = new KeyReleaseService({ registry: reg.connect(provider), crm: crm.connect(provider), keystore, storage, audit, pepper: "p", nowFn: () => chainNow, requireChannelBinding: true });
 
   // decisions of the in-memory model, if available
   const modelFile = path.join(out, "e13_key_release_exhaustive.csv");
@@ -98,8 +98,9 @@ const REG = { touristOwner: ROLE.TOURIST, touristOther: ROLE.TOURIST, hotelCreat
             const ts = auth === "stale" ? chainNow - 600 : chainNow;
             const nonce = crypto.randomBytes(12).toString("hex");
             const sigWallet = auth === "forged" ? new ethers.Wallet(seedKey("attacker")) : signer;
-            const signature = await sigWallet.signMessage(challengeMessage("release", String(rec.id), ts, nonce));
-            const req = { target: String(rec.id), ts, nonce, signature, claimedAddress: signer.address };
+            const channel = crypto.randomBytes(32).toString("hex"); // stands for the TLS exporter
+            const signature = await sigWallet.signMessage(challengeMessage("release", String(rec.id), ts, nonce, channel));
+            const req = { target: String(rec.id), ts, nonce, signature, claimedAddress: signer.address, boundChannel: channel };
             if (auth === "replay") await krs.release({ ...req }).catch(() => {});
             const granted = await krs.release({ ...req }).then((r) => Boolean(r && r.payload && r.payload.dataType === rec.dataType), () => false);
             const role = requester in REG ? REG[requester] : 0;

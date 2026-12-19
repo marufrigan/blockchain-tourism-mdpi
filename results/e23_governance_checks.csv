@@ -1,0 +1,19 @@
+check,passed
+bootstrap admin can no longer change policy,true
+a single signer cannot change policy directly,true
+a non-signer cannot propose,true
+calls to other contracts are refused,true
+widening change cannot execute with one approval,true
+widening change cannot execute before the delay,true
+policy unchanged during the delay,true
+still locked 2 minutes before the delay ends,true
+widening change applied after approvals and delay,true
+vetoed change cannot execute,true
+vetoed registration not applied,true
+health authority registered through governance,true
+revocation applied without delay,true
+right withdrawn without delay,true
+"restrictive classification of setPolicy(..., false)",true
+"widening classification of setPolicy(..., true)",true
+revocation classified as restrictive,true
+every proposal emitted a Proposed event naming its proposer,true

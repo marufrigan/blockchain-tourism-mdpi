@@ -1,0 +1,95 @@
+/*
+ * PCTF threshold key release (2-of-3), with channel binding as in pctf_key_release.spthy.
+ *
+ *  - Shamir sharing is modelled symbolically: shares sh1(k, r), sh2(k, r), sh3(k, r) of a data
+ *    key k, and any two of them recover k (equations below); one share alone reveals nothing.
+ *  - Servers S1, S2, S3 each hold one share. Each runs the same decision (chain state !Auth,
+ *    nonce set per server) and returns its share to the requester's bound channel. The signed
+ *    request names the server, as in the prototype.
+ *  - The adversary may fully compromise any server: its long-term key and its share.
+ */
+theory PCTF_ThresholdKeyRelease
+begin
+
+builtins: signing, symmetric-encryption, diffie-hellman, hashing
+functions: sh1/2, sh2/2, sh3/2, rec12/2, rec13/2, rec23/2
+equations:
+  rec12(sh1(k, r), sh2(k, r)) = k,
+  rec13(sh1(k, r), sh3(k, r)) = k,
+  rec23(sh2(k, r), sh3(k, r)) = k
+
+rule Wallet:
+  [ Fr(~sk) ] --[ OnlyOnce(<'wallet', $A>) ]-> [ !Ltk($A, ~sk), !Pk($A, pk(~sk)), Out(pk(~sk)) ]
+
+rule Servers:
+  [ Fr(~k1), Fr(~k2), Fr(~k3) ] --[ OnlyOnce('servers') ]->
+  [ !SrvLtk('S1', ~k1), !SrvLtk('S2', ~k2), !SrvLtk('S3', ~k3),
+    Out(<pk(~k1), pk(~k2), pk(~k3)>) ]
+
+rule Corrupt_wallet:
+  [ !Ltk(A, sk) ] --[ Corrupt(A) ]-> [ Out(sk) ]
+
+rule Compromise_server:
+  [ !SrvLtk(S, ks) ] --[ CompromiseServer(S) ]-> [ Out(ks) ]
+
+rule Create_record:
+  let E = senc(~m, ~k) in
+  [ Fr(~i), Fr(~m), Fr(~k), Fr(~r) ]
+  --[ Secret(~i, ~m) ]->
+  [ !Rec(~i, E), Out(<~i, E, h(E)>),
+    !Share('S1', ~i, sh1(~k, ~r)), !Share('S2', ~i, sh2(~k, ~r)), !Share('S3', ~i, sh3(~k, ~r)) ]
+
+rule Compromise_share:
+  [ !Share(S, i, shr) ] --[ CompromiseShare(S, i) ]-> [ Out(shr) ]
+
+rule Grant:
+  [ !Rec(i, E), !Pk(A, pkA) ] --[ Granted(A, i), OnlyOnce(<'grant', A, i>) ]-> [ !Auth(A, i) ]
+
+rule Revoke:
+  [ !Auth(A, i) ] --[ Revoked(A, i) ]-> [ ]
+
+rule Request:
+  [ !Ltk(A, sk), !Rec(i, E), Fr(~n), Fr(~x) ]
+  --[ Requested(A, $S, i, ~n) ]->
+  [ Out(<A, $S, i, ~n, 'g'^~x, sign(<'release', $S, i, ~n, 'g'^~x>, sk)>) ]
+
+rule Serve_share:
+  [ In(<A, S, i, n, X, sig>), Fr(~y), !SrvLtk(S, ks), !Pk(A, pkA), !Auth(A, i), !Share(S, i, shr) ]
+  --[ Eq(verify(sig, <'release', S, i, n, X>, pkA), true), Seen(S, n), Released(S, A, i, n),
+      UseAuth(A, i) ]->
+  [ Out(<'g'^~y, sign(<'srv', S, n, X, 'g'^~y>, ks), senc(<'share', i, n, shr>, h(X^~y))>) ]
+
+restriction Equality: "All x y #t. Eq(x, y) @ #t ==> x = y"
+restriction OnlyOnce: "All x #a #b. OnlyOnce(x) @ #a & OnlyOnce(x) @ #b ==> #a = #b"
+restriction UniqueNonce: "All S n #a #b. Seen(S, n) @ #a & Seen(S, n) @ #b ==> #a = #b"
+restriction NoUseAfterRevoke: "All A i #r #u. Revoked(A, i) @ #r & UseAuth(A, i) @ #u ==> #u < #r"
+
+lemma executable:
+  exists-trace
+  "Ex A i n1 n2 #t1 #t2. Released('S1', A, i, n1) @ #t1 & Released('S2', A, i, n2) @ #t2
+     & not (Ex B #c. Corrupt(B) @ #c) & not (Ex S #c. CompromiseServer(S) @ #c)
+     & not (Ex S j #c. CompromiseShare(S, j) @ #c)"
+
+lemma request_authentication:
+  "All S A i n #t. Released(S, A, i, n) @ #t ==>
+     (Ex #r. Requested(A, S, i, n) @ #r & #r < #t) | (Ex #c. Corrupt(A) @ #c & #c < #t)"
+
+lemma release_only_while_authorised:
+  "All S A i n #t. Released(S, A, i, n) @ #t ==>
+     (Ex #g. Granted(A, i) @ #g & #g < #t) & not (Ex #r. Revoked(A, i) @ #r & #r < #t)"
+
+/* Fewer than t = 2 servers learn nothing: the payload leaks only if it was released to a
+   corrupted wallet or the shares of two different servers were compromised. */
+lemma threshold_secrecy:
+  "All i m #t. Secret(i, m) @ #t ==>
+       not (Ex #k. K(m) @ #k)
+     | (Ex S A n #g #c. Released(S, A, i, n) @ #g & Corrupt(A) @ #c)
+     | (Ex S1 S2 #c1 #c2. CompromiseShare(S1, i) @ #c1 & CompromiseShare(S2, i) @ #c2 & not (S1 = S2))"
+
+/* Sanity check: two compromised servers do suffice (expected: verified as exists-trace). */
+lemma two_servers_suffice:
+  exists-trace
+  "Ex i m #t #k. Secret(i, m) @ #t & K(m) @ #k
+     & not (Ex B #c. Corrupt(B) @ #c)"
+
+end

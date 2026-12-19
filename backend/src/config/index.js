@@ -19,6 +19,10 @@ module.exports = {
   serviceKey: process.env.SERVICE_PRIVATE_KEY || "",
   storageMode: (process.env.STORAGE_MODE || "local").toLowerCase(), // local | ipfs
   authWindowSec: parseInt(process.env.AUTH_WINDOW_SEC || "120", 10),
+  // TLS 1.3 certificate and key (PEM files). When set, the service serves HTTPS only and
+  // requires every signed challenge to carry the TLS exporter of its connection.
+  tlsCert: process.env.TLS_CERT || "",
+  tlsKey: process.env.TLS_KEY || "",
   dataDir: process.env.DATA_DIR || path.join(ROOT, "backend", "data"),
   deploymentFile: process.env.DEPLOYMENT_FILE || path.join(ROOT, "build", "deployment.json"),
   projectRoot: ROOT,

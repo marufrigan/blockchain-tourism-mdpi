@@ -1,0 +1,119 @@
+/*
+ * PCTF key-release protocol (Algorithm 3), single key-release service, with channel binding.
+ *
+ * Abstraction
+ *  - Chain state: Auth(A, i) is the on-chain decision delta_KR(A, i) = GRANT. It is created by
+ *    Grant and consumed by Revoke; the service reads it in the same step in which it releases,
+ *    which models "every check of one decision is evaluated at one block".
+ *  - Wallets sign requests <'release', S, i, n> (EIP-191); the service keeps a set of used
+ *    nonces (restriction UniqueNonce) and the 120 s window is abstracted away.
+ *  - Channel: ephemeral Diffie-Hellman with channel binding. The requester's share g^x is
+ *    inside its signed request, so the response key h(g^xy) belongs to the requester's own
+ *    session; ephemeral exponents are never revealed (forward secrecy). The prototype's signed
+ *    challenge does not yet carry such a binding (for example a TLS exporter value).
+ *  - Envelope encryption: E = senc(m, k) and h(E) are public (chain and off-chain store);
+ *    the key store holds k under the service's control. Shred deletes it.
+ *  - Adversary: Dolev-Yao network, reads all public state, can corrupt any wallet and can
+ *    compromise the service's key store (CompromiseKey) or channel key (CompromiseServer).
+ */
+theory PCTF_KeyRelease
+begin
+
+builtins: signing, symmetric-encryption, diffie-hellman, hashing
+
+/* ---------------------------------------------------------------- setup */
+rule Wallet:
+  [ Fr(~sk) ] --[ OnlyOnce(<'wallet', $A>) ]-> [ !Ltk($A, ~sk), !Pk($A, pk(~sk)), Out(pk(~sk)) ]
+
+rule Server:
+  [ Fr(~ks) ] --[ OnlyOnce(<'server', $S>) ]-> [ !SrvLtk($S, ~ks), !SrvPk($S, pk(~ks)), Out(pk(~ks)) ]
+
+rule Corrupt_wallet:
+  [ !Ltk(A, sk) ] --[ Corrupt(A) ]-> [ Out(sk) ]
+
+rule Compromise_server_channel:
+  [ !SrvLtk(S, ks) ] --[ CompromiseServer(S) ]-> [ Out(ks) ]
+
+/* ---------------------------------------------------------------- records */
+rule Create_record:
+  let E = senc(~m, ~k) in
+  [ Fr(~i), Fr(~m), Fr(~k), !SrvPk(S, pkS) ]
+  --[ Secret(~i, ~m), Created(~i) ]->
+  [ !Rec(~i, E), Out(<~i, E, h(E)>), !KeyStore(S, ~i, ~k) ]
+
+rule Compromise_key_store:
+  [ !KeyStore(S, i, k) ] --[ CompromiseKey(S, i), UseKey(S, i) ]-> [ Out(k) ]
+
+/* Deleting the wrapped key: no rule may use the key store entry afterwards (NoUseAfterShred). */
+rule Shred:
+  [ !KeyStore(S, i, k) ] --[ Shred(S, i) ]-> [ ]
+
+/* ---------------------------------------------------------------- chain state */
+rule Grant:
+  [ !Rec(i, E), !Pk(A, pkA) ] --[ Granted(A, i), OnlyOnce(<'grant', A, i>) ]-> [ !Auth(A, i) ]
+
+/* A role, policy or consent change that turns delta_KR to DENY: no decision may use the
+   grant afterwards (NoUseAfterRevoke). */
+rule Revoke:
+  [ !Auth(A, i) ] --[ Revoked(A, i) ]-> [ ]
+
+/* ---------------------------------------------------------------- protocol */
+rule Request:
+  [ !Ltk(A, sk), !SrvPk(S, pkS), !Rec(i, E), Fr(~n), Fr(~x) ]
+  --[ Requested(A, S, i, ~n) ]->
+  [ Out(<A, S, i, ~n, 'g'^~x, sign(<'release', S, i, ~n, 'g'^~x>, sk)>) ]
+
+rule Serve:
+  [ In(<A, S, i, n, X, sig>), Fr(~y), !SrvLtk(S, ks), !Pk(A, pkA), !Rec(i, senc(m, k)),
+    !Auth(A, i), !KeyStore(S, i, k) ]
+  --[ Eq(verify(sig, <'release', S, i, n, X>, pkA), true), Seen(S, n), Released(S, A, i, n),
+      UseAuth(A, i), UseKey(S, i) ]->
+  [ Out(<'g'^~y, sign(<'srv', S, n, X, 'g'^~y>, ks), senc(<'resp', i, n, m>, h(X^~y))>) ]
+
+/* ---------------------------------------------------------------- restrictions */
+restriction Equality: "All x y #t. Eq(x, y) @ #t ==> x = y"
+restriction OnlyOnce: "All x #a #b. OnlyOnce(x) @ #a & OnlyOnce(x) @ #b ==> #a = #b"
+restriction NoUseAfterRevoke: "All A i #r #u. Revoked(A, i) @ #r & UseAuth(A, i) @ #u ==> #u < #r"
+restriction NoUseAfterShred: "All S i #s #u. Shred(S, i) @ #s & UseKey(S, i) @ #u ==> #u < #s"
+restriction UniqueNonce: "All S n #a #b. Seen(S, n) @ #a & Seen(S, n) @ #b ==> #a = #b"
+
+/* ---------------------------------------------------------------- properties */
+lemma executable:
+  exists-trace
+  "Ex S A i n #t. Released(S, A, i, n) @ #t
+     & not (Ex B #c. Corrupt(B) @ #c) & not (Ex S #c. CompromiseServer(S) @ #c)
+     & not (Ex S j #c. CompromiseKey(S, j) @ #c)"
+
+/* Theorem 4 (authorisation soundness): a release was requested by the wallet it names,
+   unless that wallet's key was corrupted. */
+lemma request_authentication:
+  "All S A i n #t. Released(S, A, i, n) @ #t ==>
+     (Ex #r. Requested(A, S, i, n) @ #r & #r < #t) | (Ex #c. Corrupt(A) @ #c & #c < #t)"
+
+/* Replay: one signed request yields at most one release. */
+lemma no_replay:
+  "All S A i n #t1 #t2. Released(S, A, i, n) @ #t1 & Released(S, A, i, n) @ #t2 ==> #t1 = #t2"
+
+/* Decisions use the current chain state: no release after revocation. */
+lemma release_only_while_authorised:
+  "All S A i n #t. Released(S, A, i, n) @ #t ==>
+     (Ex #g. Granted(A, i) @ #g & #g < #t) & not (Ex #r. Revoked(A, i) @ #r & #r < #t)"
+
+/* Theorem 1 (payload confidentiality): the adversary learns a payload only if it was released
+   to a wallet it corrupted, or the key store entry of that record was compromised. */
+lemma payload_secrecy:
+  "All i m #t. Secret(i, m) @ #t ==>
+       not (Ex #k. K(m) @ #k)
+     | (Ex S A n #g #c. Released(S, A, i, n) @ #g & Corrupt(A) @ #c)
+     | (Ex S #c. CompromiseKey(S, i) @ #c)"
+
+/* Proposition 2 (erasure): if every key-store entry of a record was compromised only after it
+   had been shredded (that is, never), and no corrupted wallet received the record, the payload
+   stays secret even though the adversary may later compromise the service completely. */
+lemma erasure_secrecy:
+  "All S i m #t #s. Secret(i, m) @ #t & Shred(S, i) @ #s ==>
+       not (Ex #k. K(m) @ #k)
+     | (Ex A n #g #c. Released(S, A, i, n) @ #g & Corrupt(A) @ #c & #g < #s)
+     | (Ex #c. CompromiseKey(S, i) @ #c & #c < #s)"
+
+end

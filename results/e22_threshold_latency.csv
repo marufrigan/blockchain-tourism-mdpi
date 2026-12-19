@@ -1,0 +1,6 @@
+setting,requests,granted,medianMs,p95Ms,meanMs
+single service,300,300,19.701,24.222,20.386
+"2-of-3, all up",300,300,40.71,48.141,41.419
+"2-of-3, one server +100 ms",300,300,39.761,50.951,40.569
+"2-of-3, one server down",300,300,30.742,36.543,31.393
+"2-of-3, two servers down",300,0,22.029,26.739,22.546
