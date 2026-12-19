@@ -15,6 +15,9 @@ import numpy as np
 plt.rcParams.update({
     "font.family": "Liberation Sans", "font.size": 7, "axes.linewidth": 0.6, "xtick.major.width": 0.6,
     "ytick.major.width": 0.6, "xtick.direction": "in", "ytick.direction": "in", "legend.frameon": False, "hatch.linewidth": 0.5,
+    # embed TrueType (Type 42) fonts instead of Type 3, as publishers' PDF checks require
+    "pdf.fonttype": 42, "ps.fonttype": 42, "mathtext.fontset": "custom", "mathtext.rm": "Liberation Sans",
+    "mathtext.it": "Liberation Sans:italic", "mathtext.bf": "Liberation Sans:bold",
 })
 R = sys.argv[1] if len(sys.argv) > 1 else "results"
 O = sys.argv[2] if len(sys.argv) > 2 else "figures"
@@ -28,7 +31,8 @@ def rows(name):
 
 def save(fig, name):
     fig.savefig(os.path.join(O, name + ".png"), dpi=600)
-    fig.savefig(os.path.join(O, name + ".pdf"))
+    fig.savefig(os.path.join(O, name + ".tif"), dpi=600, pil_kwargs={"compression": "tiff_lzw"})
+    fig.savefig(os.path.join(O, name + ".pdf"), metadata={"Creator": None, "Producer": None})
     plt.close(fig)
 
 
