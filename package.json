@@ -12,7 +12,10 @@
     "figures": "python3 scripts/figures/fig_results.py results figures && cd figures/src && pdflatex -interaction=nonstopmode -output-directory .. fig1_system_model.tex && pdflatex -interaction=nonstopmode -output-directory .. fig2_key_release_protocol.tex",
     "slither": "slither contracts/ContactRecordManager.sol && slither contracts/ParticipantRegistry.sol",
     "verify": "node scripts/analysis/anonymity.js results && python3 scripts/analysis/validate_models.py results && python3 formal/verify_properties.py results && node formal/check_key_release.js results && node formal/check_key_release_onchain.js results",
-    "evaluate:extended": "node scripts/experiments/extended.js all"
+    "evaluate:extended": "node scripts/experiments/extended.js all",
+    "evaluate:threshold": "node scripts/experiments/threshold.js",
+    "evaluate:governance": "node scripts/experiments/governance.js",
+    "analyse:coarsening": "node scripts/analysis/coarsening.js"
   },
   "keywords": [
     "pctf",

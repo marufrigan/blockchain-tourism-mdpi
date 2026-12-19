@@ -89,12 +89,17 @@ class KeyReleaseService {
     throw e;
   }
 
-  /** Release and decrypt one record for an authenticated requester. */
-  async release(auth) {
+  /**
+   * Decision rule delta_KR of Eq. (4): authenticate the requester, evaluate every on-chain
+   * check at one block, then check status, expiry and key presence. Returns the authenticated
+   * address, its role, the record, the unwrapped key material and the decision block, or throws
+   * after logging DENY. Shared by release() and by the threshold key servers.
+   */
+  async decide(auth, action = "release") {
     const recordId = auth.target;
     let who;
     try {
-      who = this.authenticate({ ...auth, action: "release" });
+      who = this.authenticate({ ...auth, action });
     } catch (err) {
       return this._deny(auth.claimedAddress || "unknown", recordId, err.message);
     }
@@ -139,6 +144,12 @@ class KeyReleaseService {
     if (Number(rec.expiresAt) !== 0 && Number(rec.expiresAt) <= this.nowFn()) return this._deny(who, recordId, "record expired", blockTag);
     const k = this.keystore.get(rec.contentDigest);
     if (!k) return this._deny(who, recordId, "data key destroyed", blockTag);
+    return { who, role, rec, k, blockTag, recordId };
+  }
+
+  /** Release and decrypt one record for an authenticated requester. */
+  async release(auth) {
+    const { who, role, rec, k, blockTag, recordId } = await this.decide(auth);
     let payload;
     try {
       const ct = await this.storage.get(rec.contentDigest, rec.storageScheme);

@@ -18,9 +18,11 @@ PCTF separates **integrity** from **confidentiality**:
 | `contracts/ContactRecordManager.sol` | venue records, diagnoses, bounded exposure notices (≤100), aggregates, consent |
 | `contracts/FullOnChainRecordManager.sol` | **evaluation baseline only**: same RBAC, payload stored on-chain |
 | `contracts/AclRecordManager.sol` | **evaluation baseline only**: hybrid design with per-record access lists instead of roles and a policy matrix |
+| `contracts/GovernanceTimelock.sol` | multi-signature, time-locked administrator: t-of-n approvals for every role or policy change, a delay for changes that widen access, no delay for revocations |
 | `contracts/AuditAnchor.sol` | anchors the head hash of the key-release audit log on-chain |
 | `backend/src/baselines/central.service.js` | **evaluation baseline only**: centralised service with the same policy, envelope encryption and key-release code, and an Ed25519-signed audit log |
 | `backend/src/services/keyRelease.service.js` | Algorithm 4 (signature auth, policy check as requester, consent, expiry, decrypt); all checks of one decision read one block, recorded in the audit entry; persistent nonce log; fails closed if the chain or the object store is unavailable |
+| `backend/src/services/threshold.service.js` | threshold variant of key release: Shamir t-of-n shares of each data key (GF(2^8)), one share per server under its own KEK, server-bound challenges, requester-side combination |
 | `backend/src/services/exposure.service.js` | Algorithm 3 exposure matching from the on-chain index; closed intervals, signed overlap `min(ends) - max(starts) >= theta` (theta = 0: non-empty intersection, endpoint contact counts) |
 | `backend/src/services/storage.service.js` | content-addressed store (local / IPFS CIDv1) with digest verification |
 | `backend/src/services/keystore.service.js` | wrapped per-record keys, crypto-shredding, retention purge |
@@ -29,13 +31,16 @@ PCTF separates **integrity** from **confidentiality**:
 | `scripts/experiments/run-all.js` | experiments E1–E3 and E5–E9 |
 | `scripts/experiments/throughput.js` | experiment E4 (2 s block period, back-pressure of 100 unconfirmed records) |
 | `scripts/experiments/extended.js` | E14 hybrid-ACL and centralised baselines, E16 scale and venue density, E17 concurrency and replay, E18 storage, chain and service failures, E20 metadata-linkage attack |
+| `scripts/experiments/threshold.js` | E22 2-of-3 threshold key release: 2,592-case differential check, cross-server replay, server compromise, latency with slow and failed servers, revocation |
+| `scripts/experiments/governance.js` | E23 time-locked 2-of-3 governance: who can change roles and policy, when changes take effect, gas |
 | `scripts/experiments/besu-qbft.js`, `scripts/besu/` | E15 and E19 on a four-validator Hyperledger Besu QBFT network: throughput, cross-node visibility, validator faults, revocation-to-enforcement delay |
 | `scripts/figures/` | result figures from `results/` (600 dpi PNG + PDF) |
 | `figures/src/` | TikZ sources of the system-model and key-release protocol figures |
 | `formal/verify_properties.py` | Z3 proofs of the model lemmas (policy encoding, initial policy, look-back completeness and necessity, window clipping) |
 | `formal/check_key_release.js` | exhaustive conformance check of the key-release service against the formal decision rule (1,728 cases, in-memory chain model) |
 | `formal/check_key_release_onchain.js` | the same 1,728 cases against the deployed contracts, compared with the rule and with the in-memory model |
-| `scripts/analysis/` | analytical gas and throughput models, exact confidence bounds, anonymity sets of the venue index |
+| `formal/tamarin/` | Tamarin 1.10.0 models of the key-release protocol (single service, 2-of-3 threshold, and a variant without forward secrecy); `run_tamarin.sh` writes `results/e24_tamarin_summary.txt` |
+| `scripts/analysis/` | analytical gas and throughput models, exact confidence bounds, anonymity sets of the venue index, E21 privacy-utility trade-off of rounded published times (`coarsening.js`) |
 | `results/` | raw CSV results, `summary.json`, Slither and Mythril reports |
 
 ## Requirements
@@ -55,6 +60,9 @@ npm run evaluate       # writes results/*.csv and results/summary.json (about 15
 npm run verify         # models, confidence bounds, Z3 lemmas, exhaustive key-release check
 npm run figures        # writes figures/*.png and figures/*.pdf
 node scripts/experiments/extended.js all     # E14, E16-E18, E20
+npm run analyse:coarsening                    # E21
+npm run evaluate:threshold                    # E22
+npm run evaluate:governance                   # E23
 ```
 
 Multi-node experiments (Hyperledger Besu 25.10.0, Java 21):
