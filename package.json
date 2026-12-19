@@ -5,7 +5,7 @@
   "main": "backend/src/server.js",
   "scripts": {
     "compile": "node scripts/compile.js",
-    "test": "mocha test/pctf.test.js test/extensions.test.js test/channel-binding.test.js --timeout 60000",
+    "test": "mocha test/pctf.test.js test/extensions.test.js test/channel-binding.test.js test/backup.test.js --timeout 60000",
     "deploy": "node scripts/deploy.js",
     "backend": "node backend/src/server.js",
     "evaluate": "node scripts/experiments/run-all.js && node scripts/experiments/throughput.js 1500 30",

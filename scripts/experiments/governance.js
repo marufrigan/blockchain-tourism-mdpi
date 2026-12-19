@@ -94,8 +94,10 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
   await (await G.connect(s3).approve(id)).wait();
   gasRows.push({ step: "execute setPolicy (withdrawing, no delay)", gas: await gasOf(G.connect(s1).execute(id)) });
   check("right withdrawn without delay", !(await crm.isAllowed(ROLE.ADMIN, D.INDIVIDUAL, 0)));
-  check("restrictive classification of setPolicy(..., false)", await G.isRestrictive(narrow));
-  check("widening classification of setPolicy(..., true)", !(await G.isRestrictive(widen)));
+  const flags = (await G.queryFilter(G.filters.Proposed(), 0, "latest")).map((e) => ({ data: e.args.data, restrictive: e.args.restrictive }));
+  check("restrictive classification of setPolicy(..., false)", flags.some((f) => f.data === narrow && f.restrictive));
+  check("widening classification of setPolicy(..., true)", flags.some((f) => f.data === widen && !f.restrictive));
+  check("revocation classified as restrictive", flags.some((f) => f.data === revoke && f.restrictive));
 
   // every step is visible on-chain
   const ev = await G.queryFilter(G.filters.Proposed(), 0, "latest");

@@ -15,4 +15,5 @@ revocation applied without delay,true
 right withdrawn without delay,true
 "restrictive classification of setPolicy(..., false)",true
 "widening classification of setPolicy(..., true)",true
+revocation classified as restrictive,true
 every proposal emitted a Proposed event naming its proposer,true

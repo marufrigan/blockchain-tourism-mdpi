@@ -54,21 +54,26 @@ contract GovernanceTimelock {
         delay = delay_;
     }
 
-    /// @notice True when the call can only remove access.
-    function isRestrictive(bytes calldata data) public pure returns (bool) {
+    /// @dev True when the call can only remove access. Anything else, including malformed data,
+    ///      counts as widening and therefore waits for the delay. The result is recorded in the
+    ///      Proposed event.
+    ///      Reads the selector and, for setPolicy, the last argument word directly, with an
+    ///      exact length check, instead of slicing and abi-decoding the calldata.
+    function _isRestrictive(bytes calldata data) internal pure returns (bool) {
         if (data.length < 4) return false;
-        bytes4 sel = bytes4(data[:4]);
-        if (sel == REVOKE) return true;
-        if (sel == SET_POLICY) {
-            (, , , bool allowed) = abi.decode(data[4:], (uint8, uint8, uint8, bool));
-            return !allowed;
+        bytes4 sel = bytes4(data[0]) | (bytes4(data[1]) >> 8) | (bytes4(data[2]) >> 16) | (bytes4(data[3]) >> 24);
+        if (sel == REVOKE) return data.length == 36;
+        if (sel == SET_POLICY && data.length == 132) {
+            uint256 allowed = 0;
+            for (uint256 j = 100; j < 132; j++) allowed = (allowed << 8) | uint8(data[j]);
+            return allowed == 0;
         }
         return false;
     }
 
     function propose(address target, bytes calldata data) external onlySigner returns (uint256 id) {
         require(isTarget[target], "Gov: target not allowed");
-        bool restrictive = isRestrictive(data);
+        bool restrictive = _isRestrictive(data);
         uint64 eta = uint64(block.timestamp) + (restrictive ? 0 : delay);
         proposals.push(Proposal(target, data, eta, 0, false, false));
         id = proposals.length - 1;

@@ -3,23 +3,23 @@ Multiple frameworks detected: solc, Solc-json. Using solc (highest priority). Us
 '/tmp/solc/solc-0.8.19 GovernanceTimelock.sol --combined-json abi,ast,bin,bin-runtime,srcmap,srcmap-runtime,userdoc,devdoc,hashes --optimize --optimize-runs 200 --allow-paths .,/home/claude/blockchain-tourism-mdpi/contracts' running
 INFO:Detectors:
 Detector: timestamp
-GovernanceTimelock._approve(uint256) (GovernanceTimelock.sol#83-90) uses timestamp for comparisons
+GovernanceTimelock._approve(uint256) (GovernanceTimelock.sol#88-95) uses timestamp for comparisons
 	Dangerous comparisons:
-	- require(bool,string)(! p.executed && ! p.cancelled,Gov: closed) (GovernanceTimelock.sol#85)
-	- require(bool,string)(! approvedBy[id][msg.sender],Gov: already approved) (GovernanceTimelock.sol#86)
-GovernanceTimelock.cancel(uint256) (GovernanceTimelock.sol#93-98) uses timestamp for comparisons
+	- require(bool,string)(! p.executed && ! p.cancelled,Gov: closed) (GovernanceTimelock.sol#90)
+	- require(bool,string)(! approvedBy[id][msg.sender],Gov: already approved) (GovernanceTimelock.sol#91)
+GovernanceTimelock.cancel(uint256) (GovernanceTimelock.sol#98-103) uses timestamp for comparisons
 	Dangerous comparisons:
-	- require(bool,string)(! p.executed && ! p.cancelled,Gov: closed) (GovernanceTimelock.sol#95)
-GovernanceTimelock.execute(uint256) (GovernanceTimelock.sol#100-113) uses timestamp for comparisons
+	- require(bool,string)(! p.executed && ! p.cancelled,Gov: closed) (GovernanceTimelock.sol#100)
+GovernanceTimelock.execute(uint256) (GovernanceTimelock.sol#105-118) uses timestamp for comparisons
 	Dangerous comparisons:
-	- require(bool,string)(! p.executed && ! p.cancelled,Gov: closed) (GovernanceTimelock.sol#102)
-	- require(bool,string)(p.approvals >= threshold,Gov: not enough approvals) (GovernanceTimelock.sol#103)
-	- require(bool,string)(block.timestamp >= p.eta,Gov: time lock) (GovernanceTimelock.sol#104)
+	- require(bool,string)(! p.executed && ! p.cancelled,Gov: closed) (GovernanceTimelock.sol#107)
+	- require(bool,string)(p.approvals >= threshold,Gov: not enough approvals) (GovernanceTimelock.sol#108)
+	- require(bool,string)(block.timestamp >= p.eta,Gov: time lock) (GovernanceTimelock.sol#109)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
 INFO:Detectors:
 Detector: assembly
-GovernanceTimelock.execute(uint256) (GovernanceTimelock.sol#100-113) uses assembly
-	- INLINE ASM (GovernanceTimelock.sol#109-111)
+GovernanceTimelock.execute(uint256) (GovernanceTimelock.sol#105-118) uses assembly
+	- INLINE ASM (GovernanceTimelock.sol#114-116)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
 INFO:Detectors:
 Detector: solc-version
@@ -32,7 +32,7 @@ It is used by:
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
 INFO:Detectors:
 Detector: low-level-calls
-Low level call in GovernanceTimelock.execute(uint256) (GovernanceTimelock.sol#100-113):
-	- (ok,ret) = p.target.call(p.data) (GovernanceTimelock.sol#107)
+Low level call in GovernanceTimelock.execute(uint256) (GovernanceTimelock.sol#105-118):
+	- (ok,ret) = p.target.call(p.data) (GovernanceTimelock.sol#112)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
 INFO:Slither:GovernanceTimelock.sol analyzed (1 contracts with 102 detectors), 6 result(s) found

@@ -1901,24 +1901,24 @@
     "signers": 3,
     "threshold": 2,
     "delaySec": 172800,
-    "checks": 17,
-    "passed": 17,
+    "checks": 18,
+    "passed": 18,
     "gas": [
       {
         "step": "deploy GovernanceTimelock",
-        "gas": 1145054
+        "gas": 1129785
       },
       {
         "step": "propose (widening, includes first approval)",
-        "gas": 199679
+        "gas": 205173
       },
       {
         "step": "approve",
-        "gas": 56079
+        "gas": 56101
       },
       {
         "step": "execute setPolicy (widening)",
-        "gas": 66821
+        "gas": 66843
       },
       {
         "step": "cancel (veto by a third signer)",
@@ -1926,19 +1926,19 @@
       },
       {
         "step": "execute registerParticipant (widening)",
-        "gas": 104373
+        "gas": 104395
       },
       {
         "step": "propose (restrictive, includes first approval)",
-        "gas": 174180
+        "gas": 174144
       },
       {
         "step": "execute revokeParticipant (no delay)",
-        "gas": 54299
+        "gas": 54321
       },
       {
         "step": "execute setPolicy (withdrawing, no delay)",
-        "gas": 66846
+        "gas": 66868
       }
     ]
   }

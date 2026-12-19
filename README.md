@@ -26,8 +26,9 @@ PCTF separates **integrity** from **confidentiality**:
 | `backend/src/services/exposure.service.js` | Algorithm 3 exposure matching from the on-chain index; closed intervals, signed overlap `min(ends) - max(starts) >= theta` (theta = 0: non-empty intersection, endpoint contact counts) |
 | `backend/src/services/storage.service.js` | content-addressed store (local / IPFS CIDv1) with digest verification |
 | `backend/src/services/keystore.service.js` | wrapped per-record keys, crypto-shredding, retention purge |
+| `backend/src/services/backup.service.js` | encrypted key-store backups under per-period backup keys that are destroyed when the retention period ends (backup rule for erasure) |
 | `backend/src/utils/pseudonym.js`, `crypto.js` | HMAC pseudonyms; AES-256-GCM envelope encryption |
-| `test/pctf.test.js`, `test/extensions.test.js`, `test/channel-binding.test.js` | 25 automated tests (contracts, key release, matching rule, replay across restarts, fail-closed behaviour, TLS 1.3 channel binding against a relay) |
+| `test/pctf.test.js`, `test/extensions.test.js`, `test/channel-binding.test.js`, `test/backup.test.js` | 30 automated tests (contracts, key release, matching rule, replay across restarts, fail-closed behaviour, TLS 1.3 channel binding against a relay, encrypted key-store backups) |
 | `scripts/experiments/run-all.js` | experiments E1–E3 and E5–E9 |
 | `scripts/experiments/throughput.js` | experiment E4 (2 s block period, back-pressure of 100 unconfirmed records) |
 | `scripts/experiments/extended.js` | E14 hybrid-ACL and centralised baselines, E16 scale and venue density, E17 concurrency and replay, E18 storage, chain and service failures, E20 metadata-linkage attack |
@@ -50,7 +51,7 @@ Node.js ≥ 18 (tested on 22), npm, Python 3 with matplotlib (figures), and `z3-
 ```bash
 npm install
 npm run compile        # solc-js 0.8.19, optimizer 200 runs -> build/artifacts.json
-npm test               # 25 tests
+npm test               # 30 tests
 ```
 
 ## Reproducing the results
@@ -108,7 +109,7 @@ Requests are authenticated with an EIP-191 signature over `PCTF|<action>|<target
 
 ## TLS and channel binding
 
-Set `TLS_CERT` and `TLS_KEY` (PEM files) to serve HTTPS with TLS 1.3 only. The service then requires every signed challenge to include the TLS exporter of its connection (label `EXPORTER-Channel-Binding`, 32 bytes, hex), so a request relayed over another connection fails signature verification. `scripts/analysis/check_isrestrictive.js` documents the check of a Mythril finding on the governance contract.
+Set `TLS_CERT` and `TLS_KEY` (PEM files) to serve HTTPS with TLS 1.3 only. The service then requires every signed challenge to include the TLS exporter of its connection (label `EXPORTER-Channel-Binding`, 32 bytes, hex), so a request relayed over another connection fails signature verification.
 
 ## Erasure and key copies
 
