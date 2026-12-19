@@ -103,13 +103,13 @@ contract GovernanceTimelock {
         require(p.approvals >= threshold, "Gov: not enough approvals");
         require(block.timestamp >= p.eta, "Gov: time lock");
         p.executed = true;
+        emit Executed(id, msg.sender); // reverted together with the call if the call fails
         (bool ok, bytes memory ret) = p.target.call(p.data);
         if (!ok) {
             assembly {
                 revert(add(ret, 32), mload(ret))
             }
         }
-        emit Executed(id, msg.sender);
     }
 
     function proposalCount() external view returns (uint256) {

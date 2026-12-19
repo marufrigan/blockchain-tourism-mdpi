@@ -138,6 +138,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
   // ------------------------------------------------------------------ C. compromise of server state
   log("E22 C compromise");
+  const C = { records: live.length, openedWithOneServer: null, openedWithTwoServers: null };
   // read objects through the storage service to avoid depending on file naming
   const openAll = async (stores) => {
     let ok = 0;

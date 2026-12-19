@@ -23,8 +23,13 @@ app.get("/", (_req, res) => {
 
 app.use(errorHandler);
 
-app.listen(config.port, () => {
-  console.log(`PCTF backend http://127.0.0.1:${config.port}`);
+const fs = require("fs");
+const https = require("https");
+const server = config.tlsCert
+  ? https.createServer({ cert: fs.readFileSync(config.tlsCert), key: fs.readFileSync(config.tlsKey), minVersion: "TLSv1.3" }, app)
+  : app;
+server.listen(config.port, () => {
+  console.log(`PCTF backend ${config.tlsCert ? "https" : "http"}://127.0.0.1:${config.port}${config.tlsCert ? " (TLS 1.3, channel binding required)" : ""}`);
   console.log(`RPC ${config.rpcUrl} | storage=${config.storageMode}`);
   console.log(`.env loaded from ${path.join(config.projectRoot, ".env")}`);
 });

@@ -1,5 +1,21 @@
+### pctf_key_release_tls.spthy
+  processing time: 3.40s
+  executable (exists-trace): verified (9 steps)
+  request_authentication (all-traces): verified (12 steps)
+  no_replay (all-traces): verified (34 steps)
+  release_only_while_authorised (all-traces): verified (18 steps)
+  payload_secrecy (all-traces): verified (8 steps)
+  erasure_secrecy (all-traces): verified (9 steps)
+### pctf_key_release_tls_unbound.spthy
+  processing time: 3.50s
+  executable (exists-trace): verified (9 steps)
+  request_authentication (all-traces): verified (13 steps)
+  no_replay (all-traces): verified (34 steps)
+  release_only_while_authorised (all-traces): verified (18 steps)
+  payload_secrecy (all-traces): falsified - found trace (8 steps)
+  erasure_secrecy (all-traces): falsified - found trace (9 steps)
 ### pctf_key_release.spthy
-  processing time: 4.06s
+  processing time: 4.40s
   executable (exists-trace): verified (11 steps)
   request_authentication (all-traces): verified (10 steps)
   no_replay (all-traces): verified (2 steps)
@@ -7,7 +23,7 @@
   payload_secrecy (all-traces): verified (13 steps)
   erasure_secrecy (all-traces): verified (14 steps)
 ### pctf_key_release_threshold.spthy
-  processing time: 19.41s
+  processing time: 19.98s
   executable (exists-trace): verified (17 steps)
   request_authentication (all-traces): verified (23 steps)
   release_only_while_authorised (all-traces): verified (13 steps)

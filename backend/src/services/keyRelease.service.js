@@ -24,12 +24,25 @@ const { subjectPseudonymsInWindow } = require("../utils/pseudonym");
 
 const ROLE = { ADMIN: 0, TOURIST: 1, HOTEL: 2, HEALTH: 3, TOURISM: 4 };
 
-function challengeMessage(action, target, ts, nonce) {
-  return `PCTF|${action}|${target}|${ts}|${nonce}`;
+/**
+ * Signed challenge. `channel` is the channel binding: the TLS exporter value
+ * (label "EXPORTER-Channel-Binding", 32 bytes, hex) of the connection that carries the request.
+ * The service rebuilds the message with the exporter of its own end of that connection, so a
+ * request relayed over another connection fails signature verification.
+ */
+function challengeMessage(action, target, ts, nonce, channel = "") {
+  return `PCTF|${action}|${target}|${ts}|${nonce}|${channel}`;
+}
+
+/** TLS exporter for channel binding (TLS 1.3), from a TLSSocket on either side. */
+function tlsChannelBinding(socket) {
+  if (!socket || !socket.encrypted || typeof socket.exportKeyingMaterial !== "function") return "";
+  return socket.exportKeyingMaterial(32, "EXPORTER-Channel-Binding").toString("hex");
 }
 
 class KeyReleaseService {
-  constructor({ registry, crm, keystore, storage, audit, pepper, authWindowSec = 120, nowFn, confirmations = 0, nonceLog = null }) {
+  constructor({ registry, crm, keystore, storage, audit, pepper, authWindowSec = 120, nowFn, confirmations = 0, nonceLog = null, requireChannelBinding = false }) {
+    this.requireChannelBinding = requireChannelBinding;
     this.registry = registry;
     this.crm = crm; // read-only contract bound to a provider
     this.keystore = keystore;
@@ -64,13 +77,17 @@ class KeyReleaseService {
     this.identity.set(address.toLowerCase(), subjectId);
   }
 
-  /** Verify a signed challenge. Returns the recovered address or throws. */
-  authenticate({ action, target, ts, nonce, signature, claimedAddress }) {
+  /**
+   * Verify a signed challenge. Returns the recovered address or throws. `boundChannel` must be
+   * supplied by the transport (the exporter of this connection), never taken from the request.
+   */
+  authenticate({ action, target, ts, nonce, signature, claimedAddress, boundChannel = "" }) {
     const now = this.nowFn();
+    if (this.requireChannelBinding && !boundChannel) throw new Error("no channel binding");
     if (Math.abs(now - Number(ts)) > this.authWindowSec) throw new Error("stale challenge");
     if (!/^[0-9a-fA-F]{16,64}$/.test(String(nonce))) throw new Error("malformed nonce");
     if (this.seenNonces.has(nonce)) throw new Error("replayed challenge");
-    const recovered = ethers.utils.verifyMessage(challengeMessage(action, target, ts, nonce), signature);
+    const recovered = ethers.utils.verifyMessage(challengeMessage(action, target, ts, nonce, boundChannel), signature);
     if (claimedAddress && recovered.toLowerCase() !== claimedAddress.toLowerCase()) throw new Error("signature does not match claimed address");
     this.seenNonces.set(nonce, now);
     if (this.nonceLog) fs.appendFileSync(this.nonceLog, `${now} ${nonce}\n`);
@@ -193,4 +210,4 @@ class KeyReleaseService {
   }
 }
 
-module.exports = { KeyReleaseService, challengeMessage, ROLE };
+module.exports = { KeyReleaseService, challengeMessage, tlsChannelBinding, ROLE };

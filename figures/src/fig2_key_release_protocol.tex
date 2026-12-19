@@ -12,10 +12,10 @@
 \node[hd] at (\xb,0) {Key-release service\\[-1pt]{\footnotesize holds $\mathrm{KEK}$, $\kappa$}};
 \node[hd] at (\xc,0) {Chain / off-chain store\\[-1pt]{\footnotesize public state}};
 \foreach \x in {\xa,\xb,\xc} \draw[densely dotted] (\x,-0.4) -- (\x,-10.3);
-\node[op] at (\xa,-1.15) {$\mathit{ts}\gets\mathit{now}$;\ \ $\mathit{nonce}\xleftarrow{\$}\{0,1\}^{96}$\\[1pt]
-$\sigma\gets\mathrm{Sign}_{\mathit{sk}}(\text{release}\,\|\,i\,\|\,\mathit{ts}\,\|\,\mathit{nonce})$};
-\draw[->] (\xa,-2.3) -- node[msg]{$i,\ \mathit{ts},\ \mathit{nonce},\ \sigma$} (\xb,-2.3);
-\node[op] at (\xb,-3.15) {$\mathit{pk}\gets\mathrm{Recover}(\sigma)$\\[1pt]
+\node[op] at (\xa,-1.15) {$\mathit{ts}\gets\mathit{now}$;\ \ $\mathit{nonce}\xleftarrow{\$}\{0,1\}^{96}$;\ \ $\mathit{cb}\gets$ TLS exporter\\[1pt]
+$\sigma\gets\mathrm{Sign}_{\mathit{sk}}(\text{release}\,\|\,i\,\|\,\mathit{ts}\,\|\,\mathit{nonce}\,\|\,\mathit{cb})$};
+\draw[->] (\xa,-2.3) -- node[msg]{$i,\ \mathit{ts},\ \mathit{nonce},\ \sigma$\ \ (TLS 1.3)} (\xb,-2.3);
+\node[op] at (\xb,-3.15) {$\mathit{pk}\gets\mathrm{Recover}(\sigma)$ with $\mathit{cb}$ of this connection\\[1pt]
 require $|\mathit{now}-\mathit{ts}|\le 120$\,s, $\mathit{nonce}$ unused};
 \draw[->] (\xb,-4.2) -- node[msg]{\texttt{roleOf}$(\mathit{pk})$,\ \texttt{getRecord}$(i)$ as $\mathit{pk}$} (\xc,-4.2);
 \draw[<-,dashed] (\xb,-4.9) -- node[msg]{$\mathrm{active}(\mathit{pk}),\ \varphi(\mathit{pk})$, record or revert} (\xc,-4.9);

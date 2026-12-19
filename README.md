@@ -21,13 +21,13 @@ PCTF separates **integrity** from **confidentiality**:
 | `contracts/GovernanceTimelock.sol` | multi-signature, time-locked administrator: t-of-n approvals for every role or policy change, a delay for changes that widen access, no delay for revocations |
 | `contracts/AuditAnchor.sol` | anchors the head hash of the key-release audit log on-chain |
 | `backend/src/baselines/central.service.js` | **evaluation baseline only**: centralised service with the same policy, envelope encryption and key-release code, and an Ed25519-signed audit log |
-| `backend/src/services/keyRelease.service.js` | Algorithm 4 (signature auth, policy check as requester, consent, expiry, decrypt); all checks of one decision read one block, recorded in the audit entry; persistent nonce log; fails closed if the chain or the object store is unavailable |
+| `backend/src/services/keyRelease.service.js` | Algorithm 4 (signature auth bound to the TLS 1.3 exporter of the connection, policy check as requester, consent, expiry, decrypt); all checks of one decision read one block, recorded in the audit entry; persistent nonce log; fails closed if the chain or the object store is unavailable |
 | `backend/src/services/threshold.service.js` | threshold variant of key release: Shamir t-of-n shares of each data key (GF(2^8)), one share per server under its own KEK, server-bound challenges, requester-side combination |
 | `backend/src/services/exposure.service.js` | Algorithm 3 exposure matching from the on-chain index; closed intervals, signed overlap `min(ends) - max(starts) >= theta` (theta = 0: non-empty intersection, endpoint contact counts) |
 | `backend/src/services/storage.service.js` | content-addressed store (local / IPFS CIDv1) with digest verification |
 | `backend/src/services/keystore.service.js` | wrapped per-record keys, crypto-shredding, retention purge |
 | `backend/src/utils/pseudonym.js`, `crypto.js` | HMAC pseudonyms; AES-256-GCM envelope encryption |
-| `test/pctf.test.js`, `test/extensions.test.js` | 21 automated tests (contracts, key release, matching rule, replay across restarts, fail-closed behaviour) |
+| `test/pctf.test.js`, `test/extensions.test.js`, `test/channel-binding.test.js` | 25 automated tests (contracts, key release, matching rule, replay across restarts, fail-closed behaviour, TLS 1.3 channel binding against a relay) |
 | `scripts/experiments/run-all.js` | experiments E1–E3 and E5–E9 |
 | `scripts/experiments/throughput.js` | experiment E4 (2 s block period, back-pressure of 100 unconfirmed records) |
 | `scripts/experiments/extended.js` | E14 hybrid-ACL and centralised baselines, E16 scale and venue density, E17 concurrency and replay, E18 storage, chain and service failures, E20 metadata-linkage attack |
@@ -50,7 +50,7 @@ Node.js ≥ 18 (tested on 22), npm, Python 3 with matplotlib (figures), and `z3-
 ```bash
 npm install
 npm run compile        # solc-js 0.8.19, optimizer 200 runs -> build/artifacts.json
-npm test               # 21 tests
+npm test               # 25 tests
 ```
 
 ## Reproducing the results
@@ -105,6 +105,10 @@ npm run deploy && npm run backend
 ```
 
 Requests are authenticated with an EIP-191 signature over `PCTF|<action>|<target>|<timestamp>|<nonce>`; the service never accepts private keys. Transactions are signed by each stakeholder's own wallet.
+
+## TLS and channel binding
+
+Set `TLS_CERT` and `TLS_KEY` (PEM files) to serve HTTPS with TLS 1.3 only. The service then requires every signed challenge to include the TLS exporter of its connection (label `EXPORTER-Channel-Binding`, 32 bytes, hex), so a request relayed over another connection fails signature verification. `scripts/analysis/check_isrestrictive.js` documents the check of a Mythril finding on the governance contract.
 
 ## Erasure and key copies
 
